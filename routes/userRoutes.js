@@ -68,10 +68,14 @@ import {
   addStoreRating,
   redeemCode,
   redeemCoupon,
-  updateAppointmentStatus
+  updateAppointmentStatus,
+  applyCoupon,
+  applyGiftCard,
+  redeemGiftCard
 } from "../controllers/userController.js";
 import {
-  getAllReels,getSingleBlog,getAllBlogs
+  getAllReels,getSingleBlog,getAllBlogs,
+  getCoupons
 }from "../controllers/adminController.js"
 import authMiddleware from "../middleware/authMiddleware.js";
 import optionalMiddleware from "../middleware/optionalMiddleware.js";
@@ -227,4 +231,15 @@ router.post("/addStoreRating/:storeId", authMiddleware, addStoreRating);
 // redeem code 
 router.post("/redeemCode",redeemCode)
 router.post("/redeemCoupon",redeemCoupon)
+
+// apply coupon 
+
+router.post("/applyCoupon", applyCoupon);
+router.post("/getCoupons", getCoupons);
+
+// apply gift
+
+router.post("/applyGiftCard",applyGiftCard)
+router.post("/redeemGiftCard",redeemGiftCard)
+
 export default router;

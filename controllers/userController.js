@@ -24,6 +24,7 @@ import PDFDocument from "pdfkit";
 import Rating from "../models/Rating.js";
 import { RedeemCode } from "../models/RedeemCode.js";
 import { Coupon } from "../models/Coupon.js";
+import GiftCard from "../models/GiftCard.js";
 // === SAFE JSON PARSER ===
 
 function safeParse(value, fallback) {
@@ -34,12 +35,17 @@ function safeParse(value, fallback) {
   }
 }
 
-
 export const registerPartner = async (req, res) => {
   try {
     const { body, files } = req;
     // === COMMON VALIDATION ===
-    if (!body.name || !body.email || !body.phone || !body.password || !body.roles) {
+    if (
+      !body.name ||
+      !body.email ||
+      !body.phone ||
+      !body.password ||
+      !body.roles
+    ) {
       return res.status(400).json({
         success: false,
         message: "name, email, phone, password, and roles are required.",
@@ -49,17 +55,24 @@ export const registerPartner = async (req, res) => {
     // === ROLES PARSE ===
     let roles;
     try {
-      roles = typeof body.roles === "string" ? JSON.parse(body.roles) : body.roles;
+      roles =
+        typeof body.roles === "string" ? JSON.parse(body.roles) : body.roles;
       if (!Array.isArray(roles) || roles.length === 0) {
-        return res.status(400).json({ success: false, message: "Roles must be selected" });
+        return res
+          .status(400)
+          .json({ success: false, message: "Roles must be selected" });
       }
     } catch {
-      return res.status(400).json({ success: false, message: "Invalid roles format." });
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid roles format." });
     }
 
     // === PROFILE PICTURE VALIDATION ===
     if (!files?.profilePicture?.[0]) {
-      return res.status(400).json({ success: false, message: "Profile picture is required." });
+      return res
+        .status(400)
+        .json({ success: false, message: "Profile picture is required." });
     }
 
     // === HASH PASSWORD ===
@@ -102,8 +115,10 @@ export const registerPartner = async (req, res) => {
         },
         doctorVerification: {
           docDegree: files?.docDegree?.[0]?.filename || null,
-          docMedicalRegistractionProof: files?.docMedicalRegistractionProof?.[0]?.filename || null,
-          docExperienceCertificate: files?.docExperienceCertificate?.[0]?.filename || null,
+          docMedicalRegistractionProof:
+            files?.docMedicalRegistractionProof?.[0]?.filename || null,
+          docExperienceCertificate:
+            files?.docExperienceCertificate?.[0]?.filename || null,
         },
         doctorServices: {
           services: safeParse(body.services, []),
@@ -134,7 +149,9 @@ export const registerPartner = async (req, res) => {
           },
         },
         vendorVerification: {
-          registractionDocument: (files?.registractionDocument || []).map((f) => f.filename),
+          registractionDocument: (files?.registractionDocument || []).map(
+            (f) => f.filename
+          ),
         },
       };
     }
@@ -166,7 +183,9 @@ export const registerPartner = async (req, res) => {
         },
         veterinaryVerification: {
           vetDegree: files?.vetDegree?.[0]?.filename || null,
-          vetRegistractionDocument: (files?.vetRegistractionDocument || []).map((f) => f.filename),
+          vetRegistractionDocument: (files?.vetRegistractionDocument || []).map(
+            (f) => f.filename
+          ),
         },
       };
     }
@@ -177,10 +196,18 @@ export const registerPartner = async (req, res) => {
     if (!roles.includes("Veterinary")) user.veterinary = null;
 
     await user.save();
-    res.status(201).json({ success: true, message: "Registration successful", user });
+    res
+      .status(201)
+      .json({ success: true, message: "Registration successful", user });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, message: "Registration failed", error: err.message });
+    res
+      .status(500)
+      .json({
+        success: false,
+        message: "Registration failed",
+        error: err.message,
+      });
   }
 };
 
@@ -214,7 +241,6 @@ export const partnerLogin = async (req, res) => {
   }
 };
 
-
 export const verifyPartnerOtp = async (req, res) => {
   const { phone, otp, latitude, longitude } = req.body;
 
@@ -228,12 +254,17 @@ export const verifyPartnerOtp = async (req, res) => {
     if (!latitude || !longitude) {
       return res
         .status(400)
-        .json({ success: false, message: "latitude and longitude are required" });
+        .json({
+          success: false,
+          message: "latitude and longitude are required",
+        });
     }
 
     const user = await Partner.findOne({ phone });
     if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
     }
 
     if (user.otpExpiry && user.otpExpiry < Date.now()) {
@@ -255,7 +286,7 @@ export const verifyPartnerOtp = async (req, res) => {
 
     user.location = {
       type: "Point",
-      coordinates: [longitude, latitude], 
+      coordinates: [longitude, latitude],
     };
 
     await user.save();
@@ -275,7 +306,6 @@ export const verifyPartnerOtp = async (req, res) => {
       .json({ success: false, message: "Server error, please try again" });
   }
 };
-
 
 // export const verifyPartnerOtp = async (req, res) => {
 //      const { phone, otp } = req.body;
@@ -330,14 +360,15 @@ export const verifyPartnerOtp = async (req, res) => {
 //   }
 // };
 
-
 // ----------------- RESEND OTP -----------------
 export const resendPartnerotp = async (req, res) => {
   const { phone } = req.body;
   try {
     const user = await Partner.findOne({ phone });
     if (!user) {
-      return res.status(400).json({ success: false, message: "User not found" });
+      return res
+        .status(400)
+        .json({ success: false, message: "User not found" });
     }
 
     const newOtp = await generateOtp(4);
@@ -371,7 +402,10 @@ export const userLogin = async (req, res) => {
       user = new UserLogin({
         phone,
         otp,
-        location: latitude && longitude ? { type: "Point", coordinates: [longitude, latitude] } : undefined,
+        location:
+          latitude && longitude
+            ? { type: "Point", coordinates: [longitude, latitude] }
+            : undefined,
       });
     } else {
       user.otp = otp;
@@ -384,19 +418,20 @@ export const userLogin = async (req, res) => {
     }
 
     await user.save();
-    res.json({ message: "OTP sent successfully", otp }); 
+    res.json({ message: "OTP sent successfully", otp });
   } catch (error) {
     console.error("Login error:", error.message);
     res.status(500).json({ message: "Server error" });
   }
 };
 
-
 export const verifyOtp = async (req, res) => {
   const { phone, otp, latitude, longitude } = req.body;
 
   if (!latitude || !longitude) {
-    return res.status(400).json({ message: "latitude and longitude are required" });
+    return res
+      .status(400)
+      .json({ message: "latitude and longitude are required" });
   }
 
   try {
@@ -418,7 +453,6 @@ export const verifyOtp = async (req, res) => {
       coordinates: [longitude, latitude],
     };
     await userLogin.save();
-
 
     let user = await User.findOne({ phone });
     if (user) {
@@ -450,8 +484,6 @@ export const verifyOtp = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
-
-
 
 export const resendOtp = async (req, res) => {
   try {
@@ -518,7 +550,9 @@ export const registerUser = async (req, res) => {
   if (missingFields.length > 0) {
     return res.status(400).json({
       success: false,
-      message: `Required field(s) missing: ${missingFields.map(([key]) => key).join(", ")}`,
+      message: `Required field(s) missing: ${missingFields
+        .map(([key]) => key)
+        .join(", ")}`,
     });
   }
 
@@ -574,17 +608,17 @@ export const registerUser = async (req, res) => {
     const doctorFields =
       role === "doctor"
         ? {
-          education,
-          experience,
-          college,
-          specialization,
-          licenseNumber,
-          clinicAddress,
-          availableDays,
-          timings,
-          consultationFee,
-          documents,
-        }
+            education,
+            experience,
+            college,
+            specialization,
+            licenseNumber,
+            clinicAddress,
+            availableDays,
+            timings,
+            consultationFee,
+            documents,
+          }
         : {};
 
     let user;
@@ -625,8 +659,6 @@ export const registerUser = async (req, res) => {
   }
 };
 
-
-
 export const getUserById = async (req, res) => {
   const userId = req.user?.id;
   const role = req.user?.role;
@@ -648,7 +680,6 @@ export const getUserById = async (req, res) => {
 
   res.status(200).json({ message: "Fetched successfully", user });
 };
-
 
 export const updateUser = async (req, res) => {
   try {
@@ -679,7 +710,7 @@ export const updateUser = async (req, res) => {
     if (role === "user") {
       user.userEmail = userEmail || user.userEmail;
     } else {
-      user.email = userEmail || user.email; 
+      user.email = userEmail || user.email;
     }
     user.phone = phone || user.phone;
     user.profilePicture = profilePicture || user.profilePicture;
@@ -693,10 +724,9 @@ export const updateUser = async (req, res) => {
   }
 };
 
-
 export const updateDoc = async (req, res) => {
   try {
-    const userId = req.user.id; 
+    const userId = req.user.id;
 
     const {
       name,
@@ -750,14 +780,18 @@ export const updateDoc = async (req, res) => {
       clinic.clinicName = clinicName || clinic.clinicName;
       clinic.clinicAddress = clinicAddress || clinic.clinicAddress;
       clinic.consultationFee = consultationFee || clinic.consultationFee;
-      clinic.videoConsultationFee = videoConsultationFee || clinic.videoConsultationFee;
+      clinic.videoConsultationFee =
+        videoConsultationFee || clinic.videoConsultationFee;
 
       if (availableDays) {
-        clinic.availableDays = availableDays.split(",").map((day) => day.trim());
+        clinic.availableDays = availableDays
+          .split(",")
+          .map((day) => day.trim());
       }
 
       if (timings) {
-        clinic.timings = typeof timings === "string" ? JSON.parse(timings) : timings;
+        clinic.timings =
+          typeof timings === "string" ? JSON.parse(timings) : timings;
       }
 
       if (documents.length > 0) {
@@ -769,13 +803,14 @@ export const updateDoc = async (req, res) => {
 
     await partner.save();
 
-    res.status(200).json({ message: "Doctor profile updated successfully", partner });
+    res
+      .status(200)
+      .json({ message: "Doctor profile updated successfully", partner });
   } catch (error) {
     console.error("Error updating partner:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
-
 
 export const deleteDocument = async (req, res) => {
   try {
@@ -862,7 +897,6 @@ export const getAllDoctors = async (req, res) => {
     });
   }
 };
-
 
 export const getFilteredDoctors = async (req, res) => {
   try {
@@ -993,7 +1027,6 @@ export const getDoctorDetails = async (req, res) => {
   }
 };
 
-
 export const createAppointment = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -1078,7 +1111,9 @@ export const updateAppointmentStatus = async (req, res) => {
     const { appointmentId, status } = req.body;
 
     if (!appointmentId || !status) {
-      return res.status(400).json({ message: "appointmentId and status are required" });
+      return res
+        .status(400)
+        .json({ message: "appointmentId and status are required" });
     }
 
     // Allowed status values
@@ -1155,7 +1190,6 @@ export const getAppointmentsByDoctorId = async (req, res) => {
   }
 };
 
-
 export const addToWishlist = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -1227,8 +1261,6 @@ export const removeFromWishlist = async (req, res) => {
   }
 };
 
-
-
 export const addDoctorReview = async (req, res) => {
   try {
     const userId = req.user?.id; // JWT se user ID
@@ -1243,7 +1275,10 @@ export const addDoctorReview = async (req, res) => {
     }
 
     // Doctor existence check in Partner collection
-    const doctor = await Partner.findOne({ _id: doctorId, roles: { $in: ["Doctor"] } });
+    const doctor = await Partner.findOne({
+      _id: doctorId,
+      roles: { $in: ["Doctor"] },
+    });
     if (!doctor) {
       return res.status(404).json({
         success: false,
@@ -1285,8 +1320,6 @@ export const addDoctorReview = async (req, res) => {
   }
 };
 
-
-
 export const getDoctorReviews = async (req, res) => {
   const { doctorId } = req.query;
 
@@ -1311,20 +1344,20 @@ export const getAllMainCategories = async (req, res) => {
 
     // Bulk aggregate total product counts per category.id
     const counts = await Product.aggregate([
-      { $group: { _id: "$category.id", count: { $sum: 1 } } }
+      { $group: { _id: "$category.id", count: { $sum: 1 } } },
     ]);
-    const countMap = new Map(counts.map(c => [c._id.toString(), c.count]));
+    const countMap = new Map(counts.map((c) => [c._id.toString(), c.count]));
 
     const enriched = await Promise.all(
-      mainCategories.map(async mainCat => {
+      mainCategories.map(async (mainCat) => {
         const cats = await Category.find({
-          "mainCategoryMeta.mainCategory": mainCat._id
+          "mainCategoryMeta.mainCategory": mainCat._id,
         })
           .sort({ orderIndex: 1 })
           .lean();
 
         const catsRaw = await Promise.all(
-          cats.map(async cat => {
+          cats.map(async (cat) => {
             const subs = await SubCategories.find({ category: cat._id })
               .sort({ orderIndex: 1 })
               .lean();
@@ -1334,14 +1367,14 @@ export const getAllMainCategories = async (req, res) => {
             return {
               ...cat,
               subcategories: subs,
-              productCount
+              productCount,
             };
           })
         );
 
         return {
           ...mainCat,
-          categories: catsRaw
+          categories: catsRaw,
         };
       })
     );
@@ -1444,7 +1477,6 @@ export const getAllProducts = async (req, res) => {
     });
   }
 };
-
 
 export const getProductById = async (req, res) => {
   try {
@@ -1679,10 +1711,10 @@ export const deleteFromSaveForLater = async (req, res) => {
 
 export const getUserCart = async (req, res) => {
   try {
-    const userId = req.user.id; // Make sure user ID is available via middleware
+    const userId = req.user.id;
 
     const cart = await Cart.findOne({ userId })
-      .populate("items.productId") // populate full product info
+      .populate("items.productId")
       .exec();
 
     if (!cart) {
@@ -1743,7 +1775,9 @@ export const getCategories = async (req, res) => {
 
     for (const cat of rawCategories) {
       // Count how many products belong to this category
-      const productCount = await Product.countDocuments({ "category.id": cat._id });
+      const productCount = await Product.countDocuments({
+        "category.id": cat._id,
+      });
 
       const existing = groupedMap.get(cat.name);
 
@@ -1754,10 +1788,10 @@ export const getCategories = async (req, res) => {
         createdAt: cat.createdAt,
         orderIndex: cat.orderIndex,
         productCount, // ✅ Add this
-        mainCategoryMeta: cat.mainCategoryMeta.map(meta => ({
+        mainCategoryMeta: cat.mainCategoryMeta.map((meta) => ({
           mainCategory: meta.mainCategory, // populated name
           categoryImageVariant: meta.categoryImageVariant,
-        }))
+        })),
       };
 
       if (existing) {
@@ -1833,7 +1867,13 @@ export const getUserOrdersByStatus = async (req, res) => {
     const { status } = req.query;
 
     // Match only valid statuses defined in the schema
-    const validStatuses = ["Placed", "Dispatched", "Completed", "Cancelled","Returned"];
+    const validStatuses = [
+      "Placed",
+      "Dispatched",
+      "Completed",
+      "Cancelled",
+      "Returned",
+    ];
 
     const filter = { userId };
 
@@ -1841,7 +1881,11 @@ export const getUserOrdersByStatus = async (req, res) => {
       if (!validStatuses.includes(status)) {
         return res
           .status(400)
-          .json({ success: false, message: "[Placed, Dispatched, Completed, Cancelled,Returned] Invalid order status" });
+          .json({
+            success: false,
+            message:
+              "[Placed, Dispatched, Completed, Cancelled,Returned] Invalid order status",
+          });
       }
       filter.orderStatus = status;
     }
@@ -1919,23 +1963,19 @@ export const getOrderDetailsById = async (req, res) => {
     const { orderId } = req.query;
 
     if (!mongoose.Types.ObjectId.isValid(orderId)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid order ID" });
+      return res.status(400).json({ success: false, message: "Invalid order ID" });
     }
 
     const order = await Order.findById(orderId)
-      .populate("userId", "name email phone") // ✅ Correct user ref
+      .populate("userId", "name email phone")
       .populate(
         "products.productId",
-        "productName productImages description brand pricing category subCategory"
-      ) // ✅ Populate product details
+        "productName productImages description brand category subCategory"
+      )
       .lean();
 
     if (!order) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Order not found" });
+      return res.status(404).json({ success: false, message: "Order not found" });
     }
 
     const orderDetails = {
@@ -1943,6 +1983,11 @@ export const getOrderDetailsById = async (req, res) => {
       status: order.orderStatus,
       paymentMode: order.paymentMode,
       totalAmount: order.totalAmount,
+      discountAmount: order.discountAmount || 0,
+      finalAmount: order.finalAmount,
+      couponCode: order.couponCode || null,
+      giftCardCode: order.giftCardCode || null,
+      giftCardAmount: order.giftCardAmount || 0,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
       user: order.userId,
@@ -1954,9 +1999,11 @@ export const getOrderDetailsById = async (req, res) => {
           name: product.productName,
           description: product.description || "",
           brand: product.brand?.name || "",
-          price: product.pricing?.sellingPrice || 0,
           images: product.productImages || [],
           quantity: item.quantity,
+          price: item.price,
+          discount: item.discount || 0,
+          finalPrice: item.finalPrice || item.price,
           category: product.category?.name || "",
           subCategory: product.subCategory?.name || "",
           isFeatured: product.isFeatured || false,
@@ -1970,7 +2017,9 @@ export const getOrderDetailsById = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
-// store 
+
+
+// store
 
 // ✅ Create Store
 export const getProductsByStore = async (req, res) => {
@@ -2006,7 +2055,9 @@ export const getProductsByStore = async (req, res) => {
       .populate("unit", "name");
 
     if (!products || products.length === 0) {
-      return res.status(404).json({ message: "No products found for this store" });
+      return res
+        .status(404)
+        .json({ message: "No products found for this store" });
     }
 
     res.status(200).json({
@@ -2058,8 +2109,10 @@ export const getAllStores = async (req, res) => {
     if (gender) productMatch.gender = gender; // add gender field in your product schema
     if (minPrice || maxPrice) {
       productMatch["pricing.sellingPrice"] = {};
-      if (minPrice) productMatch["pricing.sellingPrice"].$gte = Number(minPrice);
-      if (maxPrice) productMatch["pricing.sellingPrice"].$lte = Number(maxPrice);
+      if (minPrice)
+        productMatch["pricing.sellingPrice"].$gte = Number(minPrice);
+      if (maxPrice)
+        productMatch["pricing.sellingPrice"].$lte = Number(maxPrice);
     }
 
     const stores = await AddStore.aggregate([
@@ -2087,8 +2140,12 @@ export const getAllStores = async (req, res) => {
                   category ? { $eq: ["$$p.category.name", category] } : {},
                   breed ? { $eq: ["$$p.breedType", breed] } : {},
                   gender ? { $eq: ["$$p.gender", gender] } : {},
-                  minPrice ? { $gte: ["$$p.pricing.sellingPrice", Number(minPrice)] } : {},
-                  maxPrice ? { $lte: ["$$p.pricing.sellingPrice", Number(maxPrice)] } : {},
+                  minPrice
+                    ? { $gte: ["$$p.pricing.sellingPrice", Number(minPrice)] }
+                    : {},
+                  maxPrice
+                    ? { $lte: ["$$p.pricing.sellingPrice", Number(maxPrice)] }
+                    : {},
                 ],
               },
             },
@@ -2143,8 +2200,16 @@ export const getAllStores = async (req, res) => {
                     vars: {
                       lat1: { $toRadians: Number(userLat) },
                       lng1: { $toRadians: Number(userLng) },
-                      lat2: { $toRadians: { $arrayElemAt: ["$location.coordinates", 1] } },
-                      lng2: { $toRadians: { $arrayElemAt: ["$location.coordinates", 0] } },
+                      lat2: {
+                        $toRadians: {
+                          $arrayElemAt: ["$location.coordinates", 1],
+                        },
+                      },
+                      lng2: {
+                        $toRadians: {
+                          $arrayElemAt: ["$location.coordinates", 0],
+                        },
+                      },
                     },
                     in: {
                       $multiply: [
@@ -2155,12 +2220,21 @@ export const getAllStores = async (req, res) => {
                               1,
                               {
                                 $add: [
-                                  { $multiply: [{ $sin: "$$lat1" }, { $sin: "$$lat2" }] },
+                                  {
+                                    $multiply: [
+                                      { $sin: "$$lat1" },
+                                      { $sin: "$$lat2" },
+                                    ],
+                                  },
                                   {
                                     $multiply: [
                                       { $cos: "$$lat1" },
                                       { $cos: "$$lat2" },
-                                      { $cos: { $subtract: ["$$lng2", "$$lng1"] } },
+                                      {
+                                        $cos: {
+                                          $subtract: ["$$lng2", "$$lng1"],
+                                        },
+                                      },
                                     ],
                                   },
                                 ],
@@ -2199,7 +2273,6 @@ export const getAllStores = async (req, res) => {
   }
 };
 
-
 export const getStoreDetails = async (req, res) => {
   try {
     const { storeId } = req.params;
@@ -2207,7 +2280,7 @@ export const getStoreDetails = async (req, res) => {
     const store = await AddStore.findById(storeId)
       .populate("vendorId", "name email phone")
       .populate("reviews.userId", "name email profilePicture")
-      .populate("wishlist", "name email"); 
+      .populate("wishlist", "name email");
 
     if (!store) {
       return res.status(404).json({ message: "Store not found" });
@@ -2233,9 +2306,9 @@ export const getStoreDetails = async (req, res) => {
         vendorId: store.vendorId,
         isVerified: store.isVerified,
         contactNumber: store.contactNumber,
-        storeProfileImage: store.storeProfileImage, 
-        storeImages: store.storeImages,             
-        documents: store.documents,                 
+        storeProfileImage: store.storeProfileImage,
+        storeImages: store.storeImages,
+        documents: store.documents,
         timings: store.timings,
         consultationFee: store.consultationFee,
         reviews: store.reviews,
@@ -2244,16 +2317,16 @@ export const getStoreDetails = async (req, res) => {
         location: store.location,
         wishlist: store.wishlist,
         createdAt: store.createdAt,
-        updatedAt: store.updatedAt
+        updatedAt: store.updatedAt,
       },
       totalProducts: products.length,
-      products: products
+      products: products,
     });
   } catch (error) {
     console.error("Error fetching full store details:", error);
     res.status(500).json({ message: "Server error", error: error.message });
   }
-}
+};
 
 export const getProductsByStoreId = async (req, res) => {
   try {
@@ -2368,7 +2441,6 @@ export const hotSellingProducts = async (req, res) => {
   }
 };
 
-
 // Nearby products
 export const nearbyProducts = async (req, res) => {
   try {
@@ -2422,14 +2494,18 @@ export const nearbyStores = async (req, res) => {
     let lat, lng;
 
     if (!userId && !partnerId) {
-      return res.status(400).json({ success: false, message: "userId or partnerId is required" });
+      return res
+        .status(400)
+        .json({ success: false, message: "userId or partnerId is required" });
     }
 
     // 🔹 If User
     if (userId) {
       const user = await User.findById(userId);
       if (!user || !user.location || !user.location.coordinates?.length) {
-        return res.status(404).json({ success: false, message: "User location not found" });
+        return res
+          .status(404)
+          .json({ success: false, message: "User location not found" });
       }
       [lng, lat] = user.location.coordinates;
     }
@@ -2438,23 +2514,36 @@ export const nearbyStores = async (req, res) => {
     if (partnerId) {
       const partner = await Partner.findById(partnerId);
       if (!partner) {
-        return res.status(404).json({ success: false, message: "Partner not found" });
+        return res
+          .status(404)
+          .json({ success: false, message: "Partner not found" });
       }
 
       // ✅ Priority: Partner main location → vendor store → doctor clinic → vet clinic
       if (partner.location?.coordinates?.length) {
         [lng, lat] = partner.location.coordinates;
-      } else if (partner.vendor?.store?.location?.latitude && partner.vendor?.store?.location?.longitude) {
+      } else if (
+        partner.vendor?.store?.location?.latitude &&
+        partner.vendor?.store?.location?.longitude
+      ) {
         lat = partner.vendor.store.location.latitude;
         lng = partner.vendor.store.location.longitude;
-      } else if (partner.doctor?.doctorClinic?.location?.doctorClinicLatitude && partner.doctor?.doctorClinic?.location?.doctorClinicLongitude) {
+      } else if (
+        partner.doctor?.doctorClinic?.location?.doctorClinicLatitude &&
+        partner.doctor?.doctorClinic?.location?.doctorClinicLongitude
+      ) {
         lat = partner.doctor.doctorClinic.location.doctorClinicLatitude;
         lng = partner.doctor.doctorClinic.location.doctorClinicLongitude;
-      } else if (partner.veterinary?.veterinaryClinic?.location?.latitude && partner.veterinary?.veterinaryClinic?.location?.longitude) {
+      } else if (
+        partner.veterinary?.veterinaryClinic?.location?.latitude &&
+        partner.veterinary?.veterinaryClinic?.location?.longitude
+      ) {
         lat = partner.veterinary.veterinaryClinic.location.latitude;
         lng = partner.veterinary.veterinaryClinic.location.longitude;
       } else {
-        return res.status(404).json({ success: false, message: "Partner location not found" });
+        return res
+          .status(404)
+          .json({ success: false, message: "Partner location not found" });
       }
     }
 
@@ -2472,7 +2561,10 @@ export const nearbyStores = async (req, res) => {
     const formattedStores = stores.map((store) => {
       let avgRating = 0;
       if (store.reviews?.length > 0) {
-        const total = store.reviews.reduce((sum, r) => sum + (r.rating || 0), 0);
+        const total = store.reviews.reduce(
+          (sum, r) => sum + (r.rating || 0),
+          0
+        );
         avgRating = (total / store.reviews.length).toFixed(1);
       }
 
@@ -2498,7 +2590,6 @@ export const nearbyStores = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
-
 
 // export const nearbyStores = async (req, res) => {
 //   try {
@@ -2631,7 +2722,6 @@ export const getLatestBlogs = async (req, res) => {
   }
 };
 
-
 export const likeOnBlog = async (req, res) => {
   try {
     const { id: blogId } = req.params;
@@ -2639,17 +2729,23 @@ export const likeOnBlog = async (req, res) => {
 
     // Validate blogId
     if (!mongoose.Types.ObjectId.isValid(blogId)) {
-      return res.status(400).json({ success: false, message: "Invalid Blog ID" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid Blog ID" });
     }
 
     // Validate userId
     if (!mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({ success: false, message: "Invalid userId" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid userId" });
     }
 
     const blog = await Blog.findById(blogId);
     if (!blog) {
-      return res.status(404).json({ success: false, message: "Blog not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Blog not found" });
     }
 
     // Check if user already liked
@@ -2657,7 +2753,9 @@ export const likeOnBlog = async (req, res) => {
 
     if (alreadyLiked) {
       // Unlike -> remove userId
-      blog.likes = blog.likes.filter((id) => id.toString() !== userId.toString());
+      blog.likes = blog.likes.filter(
+        (id) => id.toString() !== userId.toString()
+      );
     } else {
       // Like -> push userId
       blog.likes.push(userId);
@@ -2667,7 +2765,9 @@ export const likeOnBlog = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: alreadyLiked ? "Blog unliked successfully" : "Blog liked successfully",
+      message: alreadyLiked
+        ? "Blog unliked successfully"
+        : "Blog liked successfully",
       totalLikes: blog.likes.length,
       likes: blog.likes,
     });
@@ -2685,30 +2785,39 @@ export const commentOnBlog = async (req, res) => {
   const { email, comment } = req.body;
 
   if (!email || !comment) {
-    return res.status(400).json({ success: false, message: "email and comment are required" });
+    return res
+      .status(400)
+      .json({ success: false, message: "email and comment are required" });
   }
 
   try {
     const blog = await Blog.findById(req.params.id);
-    if (!blog) return res.status(404).json({ success: false, message: "Blog not found" });
+    if (!blog)
+      return res
+        .status(404)
+        .json({ success: false, message: "Blog not found" });
 
     const user = await User.findOne({ userEmail: email });
-    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
 
     blog.comments.push({
       user: user._id,
-      name: user.name, 
+      name: user.name,
       comment,
     });
 
     await blog.save();
 
-    res.status(200).json({ success: true, message: "Comment added successfully", blog });
+    res
+      .status(200)
+      .json({ success: true, message: "Comment added successfully", blog });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 };
-
 
 // Add Address
 
@@ -2785,7 +2894,6 @@ export const addAddress = async (req, res) => {
       message: "Address added successfully",
       data: newAddress,
     });
-
   } catch (err) {
     res.status(500).json({
       success: false,
@@ -2809,7 +2917,6 @@ export const getUserAddresses = async (req, res) => {
       .json({ success: false, message: "Server error", error: err.message });
   }
 };
-
 
 export const updateAddress = async (req, res) => {
   try {
@@ -2891,93 +2998,117 @@ export const setDefaultAddress = async (req, res) => {
 };
 
 
+
+
+// Place Order API
 export const placeOrder = async (req, res) => {
   try {
     const {
       address,
       paymentMode,
       products,
-      totalAmount: frontendTotal,
+      couponCode,
+      discountAmount = 0,    // coupon discount
+      giftCardAmount = 0,    // gift card discount
+      giftCardCode = null
     } = req.body;
 
+    // Validate required fields
     if (!address || !paymentMode || !products || products.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Missing required fields ,address,paymentMode,products,totalAmount",
+        message: "Missing required fields"
       });
     }
 
+    // Validate payment mode
     if (!["Cash on Delivery", "Online", "UPI", "Card", "NetBanking"].includes(paymentMode)) {
-      return res.status(400).json({ success: false, message: "Invalid payment mode" });
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment mode"
+      });
     }
 
-    let recalculatedTotal = 0;
+    let totalAmount = 0;
     const orderItems = [];
 
+    // Process each product
     for (const item of products) {
       const { productId, quantity } = item;
-
       const product = await Product.findById(productId);
       if (!product) {
-        return res.status(404).json({ success: false, message: `Product not found: ${productId}` });
+        return res.status(404).json({
+          success: false,
+          message: `Product not found: ${productId}`
+        });
       }
 
       if (product.productType === "variable") {
         return res.status(400).json({
           success: false,
-          message: "Variable products not supported in this flow",
+          message: "Variable products not supported"
         });
       }
 
       if (product.stock.quantity < quantity) {
         return res.status(400).json({
           success: false,
-          message: `Insufficient stock for product: ${product.productName}`,
+          message: `Insufficient stock for: ${product.productName}`
         });
       }
 
       const price = product.pricing?.sellingPrice || 0;
+      const productDiscount = item.discount || 0;
+      const finalPrice = price - productDiscount;
 
-      // Update stock and sales count
-      await Product.updateOne(
-        { _id: productId },
-        {
-          $inc: {
-            "stock.quantity": -quantity,
-            totalSold: quantity,
-          },
-        }
-      );
+      totalAmount += price * quantity;
 
-      recalculatedTotal += price * quantity;
-
-      // ✅ yaha vendorId bhi push karenge
       orderItems.push({
         productId: product._id,
         productName: product.productName,
         quantity,
         price,
-        vendorId: product.userId, // <-- yeh important hai
+        discount: productDiscount,
+        finalPrice,
+        vendorId: product.userId,
       });
+
+      // Update product stock
+      await Product.updateOne(
+        { _id: productId },
+        { $inc: { "stock.quantity": -quantity, totalSold: quantity } }
+      );
     }
 
+    // Total discount = coupon + gift card
+    const totalDiscount = discountAmount + giftCardAmount;
+    const finalAmount = Math.max(0, totalAmount - totalDiscount);
+
+    // Create and save order
     const newOrder = new Order({
       userId: req.user.id,
       products: orderItems,
       address,
       paymentMode,
       paymentStatus: paymentMode === "Cash on Delivery" ? "Pending" : "Paid",
-      totalAmount: recalculatedTotal,
+      totalAmount,
+      discountAmount: totalDiscount,
+      finalAmount,
+      couponCode: couponCode || null,
+      giftCardAmount,
+      giftCardCode: giftCardCode?.trim() || null, // remove extra spaces or tabs
     });
 
     await newOrder.save();
 
+    // Send response
     res.status(201).json({
       success: true,
       message: "Order placed successfully",
       orderId: newOrder._id,
       order: newOrder,
     });
+
   } catch (error) {
     console.error("Order error:", error);
     res.status(500).json({
@@ -2987,6 +3118,114 @@ export const placeOrder = async (req, res) => {
     });
   }
 };
+
+
+
+// export const placeOrder = async (req, res) => {
+//   try {
+//     const {
+//       address,
+//       paymentMode,
+//       products,
+//       couponCode,
+//       discountAmount = 0,
+//     } = req.body;
+
+//     if (!address || !paymentMode || !products || products.length === 0) {
+//       return res
+//         .status(400)
+//         .json({ success: false, message: "Missing required fields" });
+//     }
+
+//     if (
+//       !["Cash on Delivery", "Online", "UPI", "Card", "NetBanking"].includes(
+//         paymentMode
+//       )
+//     ) {
+//       return res
+//         .status(400)
+//         .json({ success: false, message: "Invalid payment mode" });
+//     }
+
+//     let totalAmount = 0;
+//     const orderItems = [];
+
+//     for (const item of products) {
+//       const { productId, quantity } = item;
+//       const product = await Product.findById(productId);
+//       if (!product)
+//         return res
+//           .status(404)
+//           .json({ success: false, message: `Product not found: ${productId}` });
+
+//       if (product.productType === "variable")
+//         return res
+//           .status(400)
+//           .json({ success: false, message: "Variable products not supported" });
+//       if (product.stock.quantity < quantity)
+//         return res
+//           .status(400)
+//           .json({
+//             success: false,
+//             message: `Insufficient stock for: ${product.productName}`,
+//           });
+
+//       const price = product.pricing?.sellingPrice || 0;
+//       const productDiscount = item.discount || 0; // optional per-product discount
+//       const finalPrice = price - productDiscount;
+
+//       totalAmount += price * quantity;
+
+//       orderItems.push({
+//         productId: product._id,
+//         productName: product.productName,
+//         quantity,
+//         price,
+//         discount: productDiscount,
+//         finalPrice,
+//         vendorId: product.userId,
+//       });
+
+//       // Update stock
+//       await Product.updateOne(
+//         { _id: productId },
+//         { $inc: { "stock.quantity": -quantity, totalSold: quantity } }
+//       );
+//     }
+
+//     const finalAmount = totalAmount - discountAmount;
+
+//     const newOrder = new Order({
+//       userId: req.user.id,
+//       products: orderItems,
+//       address,
+//       paymentMode,
+//       paymentStatus: paymentMode === "Cash on Delivery" ? "Pending" : "Paid",
+//       totalAmount,
+//       discountAmount,
+//       finalAmount,
+//       couponCode: couponCode || null,
+//     });
+
+//     await newOrder.save();
+
+//     res.status(201).json({
+//       success: true,
+//       message: "Order placed successfully",
+//       orderId: newOrder._id,
+//       order: newOrder,
+//     });
+//   } catch (error) {
+//     console.error("Order error:", error);
+//     res
+//       .status(500)
+//       .json({
+//         success: false,
+//         message: "Checkout failed",
+//         error: error.message,
+//       });
+//   }
+// };
 
 
 export const cancelOrder = async (req, res) => {
@@ -3039,24 +3278,36 @@ export const requestReturn = async (req, res) => {
     // 1. Find order
     const order = await Order.findById(orderId);
     if (!order) {
-      return res.status(404).json({ success: false, message: "Order not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Order not found" });
     }
 
     // 2. Already cancelled?
     if (order.orderStatus === "Cancelled") {
-      return res.status(400).json({ success: false, message: "Cancelled order cannot be returned" });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Cancelled order cannot be returned",
+        });
     }
 
     // 3. Already returned?
     if (order.orderStatus === "Returned") {
-      return res.status(400).json({ success: false, message: "Order already returned" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Order already returned" });
     }
 
     // ✅ 4. Allow only Delivered or Completed
-    if (order.orderStatus !== "Delivered" && order.orderStatus !== "Completed") {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Only delivered orders can be returned" 
+    if (
+      order.orderStatus !== "Delivered" &&
+      order.orderStatus !== "Completed"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Only delivered orders can be returned",
       });
     }
 
@@ -3073,7 +3324,6 @@ export const requestReturn = async (req, res) => {
     res.status(500).json({ success: false, message: "Internal server error" });
   }
 };
-
 
 export const generateInvoice = async (req, res) => {
   const { orderId } = req.params;
@@ -3107,7 +3357,6 @@ export const generateInvoice = async (req, res) => {
   doc.end();
 };
 
-
 export const updateTracking = async (req, res) => {
   const { orderId, carrier, trackingNumber, status } = req.body;
 
@@ -3131,7 +3380,6 @@ export const updateTracking = async (req, res) => {
   });
 };
 
-
 export const getOrderList = async (req, res) => {
   try {
     const { page = 1, limit = 10, status } = req.query;
@@ -3144,7 +3392,10 @@ export const getOrderList = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const orders = await Order.find(filter)
-      .populate("products.productId", "productName productImages pricing brand category subCategory")
+      .populate(
+        "products.productId",
+        "productName productImages pricing brand category subCategory"
+      )
       .populate("userId", "name email phone") // user info
       .sort({ createdAt: -1 }) // latest orders first
       .skip(skip)
@@ -3169,7 +3420,6 @@ export const getOrderList = async (req, res) => {
   }
 };
 
-
 export const getUserReturnOrders = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -3177,9 +3427,12 @@ export const getUserReturnOrders = async (req, res) => {
     // Find all returned orders for this user
     const returnOrders = await Order.find({
       userId,
-      orderStatus: "Returned",  // sirf returned wale orders
+      orderStatus: "Returned", // sirf returned wale orders
     })
-      .populate("products.productId", "productName productImages pricing.sellingPrice brand.name")
+      .populate(
+        "products.productId",
+        "productName productImages pricing.sellingPrice brand.name"
+      )
       .sort({ createdAt: -1 }); // latest first
 
     if (!returnOrders.length) {
@@ -3203,7 +3456,7 @@ export const getUserReturnOrders = async (req, res) => {
   }
 };
 
-// Rating 
+// Rating
 
 export const addRating = async (req, res) => {
   try {
@@ -3286,7 +3539,8 @@ export const addRating = async (req, res) => {
   }
 };
 
-// store rating 
+// store rating
+
 export const addStoreRating = async (req, res) => {
   try {
     const { storeId } = req.params;
@@ -3372,8 +3626,10 @@ export const getProductRatings = async (req, res) => {
   try {
     const { productId } = req.params;
 
-    const ratings = await Rating.find({ productId })
-      .populate("userId", "name profileImage");
+    const ratings = await Rating.find({ productId }).populate(
+      "userId",
+      "name profileImage"
+    );
 
     const avg =
       ratings.reduce((acc, r) => acc + r.rating, 0) / (ratings.length || 1);
@@ -3389,7 +3645,8 @@ export const getProductRatings = async (req, res) => {
   }
 };
 
-// redeem code 
+// redeem code
+
 export const redeemCode = async (req, res) => {
   try {
     const { code } = req.body;
@@ -3397,9 +3654,9 @@ export const redeemCode = async (req, res) => {
     if (!code) {
       return res.status(400).json({
         success: false,
-        message: "Code is required", 
+        message: "Code is required",
         errorCode: 400,
-        required: ["code"] 
+        required: ["code"],
       });
     }
 
@@ -3410,7 +3667,7 @@ export const redeemCode = async (req, res) => {
         success: false,
         message: "Invalid code",
         errorCode: 404,
-        required: ["code"] 
+        required: ["code"],
       });
     }
 
@@ -3419,7 +3676,7 @@ export const redeemCode = async (req, res) => {
         success: false,
         message: "Code already used",
         errorCode: 400,
-        required: ["code"] 
+        required: ["code"],
       });
     }
 
@@ -3428,7 +3685,7 @@ export const redeemCode = async (req, res) => {
         success: false,
         message: "Code expired",
         errorCode: 400,
-        required: ["code"]
+        required: ["code"],
       });
     }
 
@@ -3443,15 +3700,15 @@ export const redeemCode = async (req, res) => {
         discount: redeem.discount,
         isUsed: redeem.isUsed,
         createdAt: redeem.createdAt,
-        expiresAt: redeem.expiresAt
-      }
+        expiresAt: redeem.expiresAt,
+      },
     });
   } catch (err) {
     console.error(err);
     res.status(500).json({
       success: false,
       message: "Server error",
-      errorCode: 500
+      errorCode: 500,
     });
   }
 };
@@ -3464,17 +3721,52 @@ export const redeemCoupon = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Required fields missing",
-        required: ["code", "userId"]
+        required: ["code", "userId"],
       });
     }
 
     const coupon = await Coupon.findOne({ code });
 
-    if (!coupon) return res.status(404).json({ success: false, message: "Invalid coupon code", required: ["code"] });
-    if (!coupon.isActive) return res.status(400).json({ success: false, message: "Coupon is inactive", required: ["code"] });
-    if (coupon.expiresAt < new Date()) return res.status(400).json({ success: false, message: "Coupon expired", required: ["code"] });
-    if (coupon.usersUsed.includes(userId)) return res.status(400).json({ success: false, message: "Coupon already used by this user", required: ["userId"] });
-    if (coupon.usedCount >= coupon.maxUsage) return res.status(400).json({ success: false, message: "Coupon usage limit reached", required: ["code"] });
+    if (!coupon)
+      return res
+        .status(404)
+        .json({
+          success: false,
+          message: "Invalid coupon code",
+          required: ["code"],
+        });
+    if (!coupon.isActive)
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Coupon is inactive",
+          required: ["code"],
+        });
+    if (coupon.expiresAt < new Date())
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Coupon expired",
+          required: ["code"],
+        });
+    if (coupon.usersUsed.includes(userId))
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Coupon already used by this user",
+          required: ["userId"],
+        });
+    if (coupon.usedCount >= coupon.maxUsage)
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Coupon usage limit reached",
+          required: ["code"],
+        });
 
     coupon.usedCount += 1;
     coupon.usersUsed.push(userId);
@@ -3486,11 +3778,222 @@ export const redeemCoupon = async (req, res) => {
       data: {
         code: coupon.code,
         discountType: coupon.discountType,
-        discountValue: coupon.discountValue
-      }
+        discountValue: coupon.discountValue,
+      },
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, message: "Server error", errorCode: 500 });
+    res
+      .status(500)
+      .json({ success: false, message: "Server error", errorCode: 500 });
   }
 };
+
+// apply coupon
+
+export const applyCoupon = async (req, res) => {
+  try {
+    const { couponCode, userId, cartTotal } = req.body;
+
+    if (!couponCode || !userId || cartTotal == null) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "couponCode ,userId,cartTotal are  required",
+        });
+    }
+
+    // Find coupon
+    const coupon = await Coupon.findOne({ code: couponCode, status: true });
+    if (!coupon) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Invalid coupon code" });
+    }
+
+    const now = new Date();
+
+    // Check expiry
+    if (coupon.expiresAt < now) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Coupon has expired" });
+    }
+
+    // Check min purchase
+    if (cartTotal < coupon.minPurchase) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: `Minimum purchase ₹${coupon.minPurchase} required`,
+        });
+    }
+
+    // Check max usage
+    if (coupon.usedCount >= coupon.maxUsage) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Coupon usage limit reached" });
+    }
+
+    // Check per user limit
+    if (coupon.usersUsed.includes(userId) && coupon.perUserLimit <= 1) {
+      return res
+        .status(400)
+        .json({ success: false, message: "You have already used this coupon" });
+    }
+
+    // Calculate discount
+    let discountAmount = 0;
+    if (coupon.discountType === "percentage") {
+      discountAmount = (cartTotal * coupon.discountValue) / 100;
+      if (
+        coupon.maxDiscountValue > 0 &&
+        discountAmount > coupon.maxDiscountValue
+      ) {
+        discountAmount = coupon.maxDiscountValue;
+      }
+    } else {
+      discountAmount = coupon.discountValue;
+    }
+
+    const discountedTotal = cartTotal - discountAmount;
+
+    // Update coupon usage
+    if (!coupon.usersUsed.includes(userId)) {
+      coupon.usersUsed.push(userId);
+    }
+    coupon.usedCount += 1;
+    await coupon.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Coupon applied successfully",
+      discountAmount,
+      discountedTotal,
+    });
+  } catch (error) {
+    console.error("Apply coupon error:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// apply gift card
+
+
+export const applyGiftCard = async (req, res) => {
+  try {
+    const { code, cartTotal } = req.body;
+
+    if (!code || cartTotal == null) {
+      return res.status(400).json({
+        success: false,
+        message: "Gift card code and cart total are required",
+      });
+    }
+
+    const card = await GiftCard.findOne({ code });
+
+    if (!card) {
+      return res.status(400).json({ success: false, message: "Invalid gift card" });
+    }
+
+    if (card.status !== "Active") {
+      return res.status(400).json({ success: false, message: "Gift card is not active" });
+    }
+
+    if (card.expiryDate && new Date(card.expiryDate) < new Date()) {
+      return res.status(400).json({ success: false, message: "Gift card has expired" });
+    }
+
+    if (card.balance <= 0) {
+      return res.status(400).json({ success: false, message: "No balance left in gift card" });
+    }
+
+    const discount = Math.min(cartTotal, card.balance);
+    const finalTotal = cartTotal - discount;
+
+    return res.json({
+      success: true,
+      message: "Gift card applied successfully",
+      discount,
+      finalTotal,
+      remainingBalance: card.balance,
+    });
+  } catch (error) {
+    console.error("Apply GiftCard Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+export const redeemGiftCard = async (req, res) => {
+  try {
+    const { code, cartTotal, userId } = req.body;
+
+    if (!code || cartTotal == null) {
+      return res.status(400).json({
+        success: false,
+        message: "Gift card code and cart total are required",
+      });
+    }
+
+    const card = await GiftCard.findOne({ code });
+
+    if (!card) {
+      return res.status(400).json({ success: false, message: "Invalid gift card" });
+    }
+
+    if (card.status !== "Active") {
+      return res.status(400).json({ success: false, message: "Gift card is not active" });
+    }
+
+    if (card.expiryDate && new Date(card.expiryDate) < new Date()) {
+      return res.status(400).json({ success: false, message: "Gift card has expired" });
+    }
+
+    if (card.balance <= 0) {
+      return res.status(400).json({ success: false, message: "No balance left in gift card" });
+    }
+
+    const discount = Math.min(cartTotal, card.balance);
+    const finalTotal = cartTotal - discount;
+
+    // 🔹 balance deduct
+    card.balance -= discount;
+
+    // 🔹 agar balance 0 ho gaya to status update
+    if (card.balance === 0) {
+      card.status = "Used";
+    }
+
+    // 🔹 optional: track kisne use kiya
+    if (userId) {
+      card.userId = userId;
+    }
+
+    await card.save();
+
+    return res.json({
+      success: true,
+      message: "Gift card redeemed successfully",
+      discount,
+      finalTotal,
+      remainingBalance: card.balance,
+    });
+  } catch (error) {
+    console.error("Redeem GiftCard Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+

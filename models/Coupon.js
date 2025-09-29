@@ -4,11 +4,11 @@ const couponSchema = new mongoose.Schema({
   code: {
     type: String,
     unique: true,
-    required: true, 
+    required: true,
   },
   title: {
     type: String,
-    required: true, 
+    required: true,
   },
   description: {
     type: String,
@@ -20,7 +20,7 @@ const couponSchema = new mongoose.Schema({
   },
   discountValue: {
     type: Number,
-    required: true, 
+    required: true,
   },
   maxUsage: {
     type: Number,
@@ -28,18 +28,35 @@ const couponSchema = new mongoose.Schema({
   },
   usedCount: {
     type: Number,
-    default: 0, 
+    default: 0,
   },
   usersUsed: [
     {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User", 
-    }
+      ref: "User",
+    },
   ],
-  isActive: {
+  minPurchase: {
+    type: Number,
+    default: 0,
+  },
+  maxDiscountValue: {
+    type: Number,
+    default: 0,
+  },
+  perUserLimit: {
+    type: Number,
+    default: 1,
+  },
+  autoApply: {
+    type: Boolean,
+    default: false,
+  },
+  status: {
     type: Boolean,
     default: true,
   },
+
   startDate: {
     type: Date,
     default: Date.now,
@@ -48,14 +65,11 @@ const couponSchema = new mongoose.Schema({
     type: Date,
     required: true,
   },
+
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "Admin", 
+    ref: "Admin",
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-});
+}, { timestamps: true });
 
 export const Coupon = mongoose.model("Coupon", couponSchema);

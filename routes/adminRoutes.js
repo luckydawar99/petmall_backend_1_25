@@ -17,7 +17,14 @@ import {
     , getAllReels, getSingleReel, deleteReel, createStore,getAllStores,updateStore,deleteStore,getStoreDetails,
     generateRedeem,
     getAllRedeemCodes,
-    createCoupon
+    createCoupon,
+    getCoupons,
+    updateCoupon,
+    deleteCoupon,
+    createGiftCard,
+    getGiftCards,
+    updateGiftCard,
+    deleteGiftCard
 } from "../controllers/adminController.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import { uploadFields } from "../middleware/uploadMiddleware.js";
@@ -180,5 +187,15 @@ router.delete("/terms/:id", deleteTerms);
 // redeem code
 router.post("/generateRedeem",generateRedeem)
 router.get("/getAllRedeemCodes",getAllRedeemCodes)
+// coupon
 router.post("/createCoupon",createCoupon)
+router.put("/updateCoupon/:id",updateCoupon)
+router.delete("/deleteCoupon/:id", deleteCoupon);
+
+router.get("/getCoupons",getCoupons)
+// gift card
+router.post("/createGiftCard",createGiftCard)
+router.get("/getGiftCards", getGiftCards);
+router.put("/updateGiftCard/:cardId", updateGiftCard);
+router.delete("/deleteGiftCard/:cardId", deleteGiftCard);
 export default router;

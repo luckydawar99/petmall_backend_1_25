@@ -26,6 +26,7 @@ import Reel from "../models/Reel.js";
 import{ RedeemCode}  from "../models/RedeemCode.js";
 import crypto from "crypto";
 import { Coupon } from "../models/Coupon.js";
+import GiftCard from "../models/GiftCard.js";
 dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -2485,17 +2486,24 @@ export const getAllRedeemCodes = async (req, res) => {
 
 export const createCoupon = async (req, res) => {
   try {
-    const { title, description, discountType, discountValue, maxUsage, expiresInDays, createdBy } = req.body;
+    const {
+      code,
+      title,
+      description,
+      discountType,
+      discountValue,
+      maxUsage,
+      expiresAt,
+      minPurchase,
+      maxDiscountValue,
+      perUserLimit,
+      autoApply
+    } = req.body;
 
-    if (!title || !discountType || !discountValue || !expiresInDays || !maxUsage) {
-      return res.status(400).json({
-        success: false,
-        message: "Required fields missing",
-        required: ["title", "discountType", "discountValue", "expiresInDays","maxUsage"]
-      });
+    const existing = await Coupon.findOne({ code });
+    if (existing) {
+      return res.status(400).json({ message: "Coupon code already exists" });
     }
-
-    const code = crypto.randomBytes(4).toString("hex").toUpperCase();
 
     const coupon = new Coupon({
       code,
@@ -2503,9 +2511,14 @@ export const createCoupon = async (req, res) => {
       description,
       discountType,
       discountValue,
-      maxUsage: maxUsage || 1,
-      expiresAt: new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000),
-      createdBy
+      maxUsage,
+      expiresAt,
+      minPurchase,
+      maxDiscountValue,
+      perUserLimit,
+      autoApply,
+        createdBy: req.Admin?.id || null, 
+
     });
 
     await coupon.save();
@@ -2513,21 +2526,162 @@ export const createCoupon = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Coupon created successfully",
-      data: {
-        code: coupon.code,
-        title: coupon.title,
-        discountType: coupon.discountType,
-        discountValue: coupon.discountValue,
-        maxUsage: coupon.maxUsage,
-        expiresAt: coupon.expiresAt,
-        isActive: coupon.isActive
-      }
+      coupon,
     });
-  } catch (err) {
-    console.error(err);
-    if (err.code === 11000) {
-      return res.status(409).json({ success: false, message: "Coupon code already exists", errorCode: 409 });
-    }
-    res.status(500).json({ success: false, message: "Server error", errorCode: 500 });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Server error", error: error.message });
   }
 };
+
+export const updateCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const coupon = await Coupon.findByIdAndUpdate(
+      id,
+      { $set: req.body },
+      { new: true, runValidators: true }
+    );
+
+    if (!coupon) {
+      return res.status(404).json({ success: false, message: "Coupon not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Coupon updated successfully",
+      coupon,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};
+
+// Delete Coupon
+export const deleteCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const coupon = await Coupon.findByIdAndDelete(id);
+
+    if (!coupon) {
+      return res.status(404).json({ success: false, message: "Coupon not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Coupon deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};
+
+export const getCoupons = async (req, res) => {
+  try {
+    const coupons = await Coupon.find()
+      .populate("createdBy", "name email") 
+      .populate("usersUsed", "name email"); 
+
+    res.status(200).json({
+      success: true,
+      count: coupons.length,
+      coupons,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};
+// get single coupon
+
+
+export const createGiftCard = async (req, res) => {
+  try {
+    const { code, initialAmount, expiryDate, userId } = req.body;
+
+    if (!code || !initialAmount) {
+      return res.status(400).json({
+        success: false,
+        message: "Code and initialAmount are required",
+      });
+    }
+
+    const newCard = new GiftCard({
+      code,
+      initialAmount,
+      balance: initialAmount,         
+      expiryDate,
+      issueDate: new Date(),          
+      status: "Active",               
+      userId: userId || null,
+    });
+
+    await newCard.save();
+
+    res.status(201).json({
+      success: true,
+      message: "Gift card created successfully",
+      card: newCard,
+    });
+  } catch (error) {
+    console.error("Error creating gift card:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+export const getGiftCards = async (req, res) => {
+  try {
+    const cards = await GiftCard.find().populate("userId", "name email");
+    res.json({ success: true, cards });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+export const updateGiftCard = async (req, res) => {
+  try {
+    const { cardId } = req.params;
+    const updates = req.body; 
+
+    const updatedCard = await GiftCard.findByIdAndUpdate(cardId, updates, { new: true });
+
+    if (!updatedCard) {
+      return res.status(404).json({ success: false, message: "Gift card not found" });
+    }
+
+    res.json({ success: true, message: "Gift card updated", card: updatedCard });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+export const deleteGiftCard = async (req, res) => {
+  try {
+    const { cardId } = req.params;
+
+    const deletedCard = await GiftCard.findByIdAndDelete(cardId);
+
+    if (!deletedCard) {
+      return res.status(404).json({ success: false, message: "Gift card not found" });
+    }
+
+    res.json({ success: true, message: "Gift card deleted" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
