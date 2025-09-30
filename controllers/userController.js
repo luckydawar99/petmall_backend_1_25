@@ -307,60 +307,7 @@ export const verifyPartnerOtp = async (req, res) => {
   }
 };
 
-// export const verifyPartnerOtp = async (req, res) => {
-//      const { phone, otp } = req.body;
 
-//   try {
-//     if (!phone || !otp) {
-//       return res
-//         .status(400)
-//         .json({ success: false, message: "phone and otp are required" });
-//     }
-
-//     const user = await Partner.findOne({ phone });
-//     if (!user) {
-//       return res.status(404).json({ success: false, message: "User not found" });
-//     }
-
-//     // ✅ OTP expiry check
-//     if (user.otpExpiry && user.otpExpiry < Date.now()) {
-//       return res
-//         .status(400)
-//         .json({ success: false, message: "OTP expired. Please resend OTP." });
-//     }
-
-//     // ✅ OTP match check
-//     if (String(user.otp) !== String(otp)) {
-//       return res.status(400).json({ success: false, message: "Invalid OTP" });
-//     }
-
-//     // ✅ OTP verified → allow login
-//     user.otp = undefined;
-//     user.otpExpiry = undefined;
-
-//     if (!user.isVerified) {
-//       user.isVerified = true;
-//     }
-
-//     await user.save();
-
-//     const token = generateToken(user);
-
-//     return res.status(200).json({
-//       success: true,
-//       message: "Login successful",
-//       token,
-//       user,
-//     });
-//   } catch (error) {
-//     console.error("Error in verifyPartnerOtp:", error.message);
-//     return res
-//       .status(500)
-//       .json({ success: false, message: "Server error, please try again" });
-//   }
-// };
-
-// ----------------- RESEND OTP -----------------
 export const resendPartnerotp = async (req, res) => {
   const { phone } = req.body;
   try {
@@ -861,7 +808,6 @@ export const getAllDoctors = async (req, res) => {
     const userId = req?.user?.id;
     let wishlist = [];
 
-    // If user is logged in, try to get their wishlist
     if (userId) {
       const user = await User.findById(userId).select("wishlist");
       if (user) {
@@ -869,7 +815,6 @@ export const getAllDoctors = async (req, res) => {
       }
     }
 
-    // ✅ Fix: roles array + proper case "Doctor"
     const doctors = await Partner.find({ roles: "Doctor" }).lean();
 
     if (!doctors || doctors.length === 0) {
@@ -928,11 +873,7 @@ export const getFilteredDoctors = async (req, res) => {
     if (maxFee) query.consultationFee = { $lte: parseInt(maxFee) };
     if (day) query.availableDays = day;
     if (location) query.clinicAddress = { $regex: location, $options: "i" };
-
-    // Fetch doctors
     const doctors = await User.find(query).lean();
-
-    // Optionally filter by minRating
     const doctorIds = doctors.map((d) => d._id);
     const reviews = await DocReview.aggregate([
       { $match: { doctor: { $in: doctorIds } } },
@@ -980,28 +921,23 @@ export const getFilteredDoctors = async (req, res) => {
 
 export const getDoctorDetails = async (req, res) => {
   const { doctorId } = req.query;
-
   if (!doctorId) {
     return res.status(400).json({
       success: false,
       message: "doctorId query parameter is required",
     });
   }
-
   try {
     const doctor = await Partner.findById(doctorId).lean();
-
     if (!doctor || !doctor.roles.includes("Doctor")) {
       return res.status(404).json({
         success: false,
         message: "Doctor not found",
       });
     }
-
     const reviews = await DocReview.find({ doctor: doctorId })
       .populate("user", "name profilePicture")
       .sort({ createdAt: -1 });
-
     const totalReviews = reviews.length;
     const averageRating =
       totalReviews > 0
@@ -1009,7 +945,6 @@ export const getDoctorDetails = async (req, res) => {
             reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews
           ).toFixed(1)
         : 0;
-
     return res.status(200).json({
       success: true,
       message: "Doctor details fetched successfully",
@@ -1030,7 +965,6 @@ export const getDoctorDetails = async (req, res) => {
 export const createAppointment = async (req, res) => {
   try {
     const userId = req.user.id;
-
     const {
       doctorId,
       patientName,
@@ -1042,8 +976,6 @@ export const createAppointment = async (req, res) => {
       serviceType,
       appointmentMode,
     } = req.body;
-
-    // ✅ Required fields check
     const missingFields = [];
     if (!doctorId) missingFields.push("doctorId");
     if (!patientName) missingFields.push("patientName");
@@ -1052,7 +984,6 @@ export const createAppointment = async (req, res) => {
     if (!appointmentTime) missingFields.push("appointmentTime");
     if (!serviceType) missingFields.push("serviceType");
     if (!appointmentMode) missingFields.push("appointmentMode");
-
     if (missingFields.length > 0) {
       return res.status(400).json({
         message: "Required fields are missing.",
@@ -1162,22 +1093,19 @@ export const getAppointmentsByUserId = async (req, res) => {
 
 export const getAppointmentsByDoctorId = async (req, res) => {
   try {
-    const doctorId = req.user.id; // JWT se doctor ka ID
+    const doctorId = req.user.id;
 
-    // Partner model se dhundo
     const doctor = await Partner.findById(doctorId);
     if (!doctor) {
       return res.status(404).json({ message: "Doctor not found." });
     }
 
-    // ✅ roles array me Doctor check karo
     if (!doctor.roles.includes("Doctor")) {
       return res
         .status(403)
         .json({ message: "Access denied. Only doctors can view this." });
     }
 
-    // Doctor ki appointments fetch karo
     const appointments = await Appointment.find({ doctorId }).populate(
       "userId",
       "name email phone"
@@ -1263,10 +1191,9 @@ export const removeFromWishlist = async (req, res) => {
 
 export const addDoctorReview = async (req, res) => {
   try {
-    const userId = req.user?.id; // JWT se user ID
+    const userId = req.user?.id; 
     const { doctorId, rating, review } = req.body;
 
-    // Required fields check
     if (!doctorId || rating == null || !review) {
       return res.status(400).json({
         success: false,
@@ -1274,7 +1201,6 @@ export const addDoctorReview = async (req, res) => {
       });
     }
 
-    // Doctor existence check in Partner collection
     const doctor = await Partner.findOne({
       _id: doctorId,
       roles: { $in: ["Doctor"] },
@@ -1286,7 +1212,6 @@ export const addDoctorReview = async (req, res) => {
       });
     }
 
-    // Already reviewed check
     const alreadyReviewed = await DocReview.findOne({
       doctor: doctorId,
       user: userId,
@@ -1298,7 +1223,6 @@ export const addDoctorReview = async (req, res) => {
       });
     }
 
-    // Create new review
     const newReview = await DocReview.create({
       doctor: doctorId,
       user: userId,
@@ -1341,8 +1265,6 @@ export const getAllMainCategories = async (req, res) => {
     const mainCategories = await MainCategories.find()
       .sort({ orderIndex: 1 })
       .lean();
-
-    // Bulk aggregate total product counts per category.id
     const counts = await Product.aggregate([
       { $group: { _id: "$category.id", count: { $sum: 1 } } },
     ]);
@@ -1400,9 +1322,8 @@ export const getAllProducts = async (req, res) => {
     } = req.query;
 
     const skip = (Number(page) - 1) * Number(limit);
-    const match = { status: "active" }; // Only active products for public users
+    const match = { status: "active" }; 
 
-    // 🔍 Search filter
     if (search) {
       const regex = new RegExp(search, "i");
       match.$or = [
@@ -1415,7 +1336,7 @@ export const getAllProducts = async (req, res) => {
       ];
     }
 
-    // 🔍 Category name filter
+  
     if (category) {
       const categoryNames = String(category)
         .split(",")
@@ -1430,7 +1351,7 @@ export const getAllProducts = async (req, res) => {
       match["brand.name"] = { $in: brandNames };
     }
 
-    // 🔍 Main Category name filter
+  
     if (mainCategory) {
       const mainCategoryNames = String(mainCategory)
         .split(",")
@@ -1438,7 +1359,6 @@ export const getAllProducts = async (req, res) => {
       match["mainCategory.name"] = { $in: mainCategoryNames };
     }
 
-    // 💰 Price filter
     if (minPrice || maxPrice) {
       match["pricing.sellingPrice"] = {};
       if (minPrice) match["pricing.sellingPrice"].$gte = Number(minPrice);
@@ -1486,8 +1406,8 @@ export const getProductById = async (req, res) => {
       return res.status(400).json({ error: "Invalid product ID" });
     }
 
-    // Step 2a: Fetch product
-    const product = await Product.findById(id).lean(); // lean() for plain JS object
+
+    const product = await Product.findById(id).lean(); 
 
     if (!product) {
       return res.status(404).json({ error: "Product not found" });
@@ -1538,22 +1458,18 @@ export const addToCart = async (req, res) => {
     let cart = await Cart.findOne({ userId });
 
     if (!cart) {
-      // Create a new cart
       cart = new Cart({
         userId,
         items: [{ productId, quantity }],
       });
     } else {
-      // Check if the product already exists
       const itemIndex = cart.items.findIndex(
         (item) => item.productId.toString() === productId
       );
 
       if (itemIndex > -1) {
-        // Product exists, replace quantity
         cart.items[itemIndex].quantity = quantity;
       } else {
-        // Add new product
         cart.items.push({ productId, quantity });
       }
     }
@@ -1580,17 +1496,15 @@ export const moveToSaveForLater = async (req, res) => {
     const cart = await Cart.findOne({ userId });
     if (!cart) return res.status(404).json({ error: "Cart not found" });
 
-    // Remove product from cart
     const itemIndex = cart.items.findIndex(
       (item) => item.productId.toString() === productId
     );
     if (itemIndex === -1)
       return res.status(404).json({ error: "Product not found in cart" });
 
-    // Remove from cart
     const [removedItem] = cart.items.splice(itemIndex, 1);
 
-    // Avoid duplicates in saveForLater
+  
     if (
       !cart.saveForLater.some((item) => item.productId.toString() === productId)
     ) {
@@ -1622,10 +1536,10 @@ export const moveToCart = async (req, res) => {
         .status(404)
         .json({ error: "Product not found in saved items" });
 
-    // Remove from saveForLater
+
     cart.saveForLater.splice(saveIndex, 1);
 
-    // Add back to cart
+  
     const itemIndex = cart.items.findIndex(
       (item) => item.productId.toString() === productId
     );
@@ -1762,7 +1676,7 @@ export const removeFromCart = async (req, res) => {
   }
 };
 
-// GET: Fetch all categories
+
 
 export const getCategories = async (req, res) => {
   try {
@@ -1958,7 +1872,7 @@ export const getUserOrderDetails = async (req, res) => {
   }
 };
 
-export const getOrderDetailsById = async (req, res) => {
+ export const getOrderDetailsById = async (req, res) => {
   try {
     const { orderId } = req.query;
 
@@ -3008,8 +2922,8 @@ export const placeOrder = async (req, res) => {
       paymentMode,
       products,
       couponCode,
-      discountAmount = 0,    // coupon discount
-      giftCardAmount = 0,    // gift card discount
+      discountAmount = 0,    
+      giftCardAmount = 0,    
       giftCardCode = null
     } = req.body;
 
@@ -3073,18 +2987,15 @@ export const placeOrder = async (req, res) => {
         vendorId: product.userId,
       });
 
-      // Update product stock
       await Product.updateOne(
         { _id: productId },
         { $inc: { "stock.quantity": -quantity, totalSold: quantity } }
       );
     }
 
-    // Total discount = coupon + gift card
     const totalDiscount = discountAmount + giftCardAmount;
     const finalAmount = Math.max(0, totalAmount - totalDiscount);
 
-    // Create and save order
     const newOrder = new Order({
       userId: req.user.id,
       products: orderItems,
@@ -3096,12 +3007,10 @@ export const placeOrder = async (req, res) => {
       finalAmount,
       couponCode: couponCode || null,
       giftCardAmount,
-      giftCardCode: giftCardCode?.trim() || null, // remove extra spaces or tabs
+      giftCardCode: giftCardCode?.trim() || null, 
     });
 
     await newOrder.save();
-
-    // Send response
     res.status(201).json({
       success: true,
       message: "Order placed successfully",
@@ -3118,114 +3027,6 @@ export const placeOrder = async (req, res) => {
     });
   }
 };
-
-
-
-// export const placeOrder = async (req, res) => {
-//   try {
-//     const {
-//       address,
-//       paymentMode,
-//       products,
-//       couponCode,
-//       discountAmount = 0,
-//     } = req.body;
-
-//     if (!address || !paymentMode || !products || products.length === 0) {
-//       return res
-//         .status(400)
-//         .json({ success: false, message: "Missing required fields" });
-//     }
-
-//     if (
-//       !["Cash on Delivery", "Online", "UPI", "Card", "NetBanking"].includes(
-//         paymentMode
-//       )
-//     ) {
-//       return res
-//         .status(400)
-//         .json({ success: false, message: "Invalid payment mode" });
-//     }
-
-//     let totalAmount = 0;
-//     const orderItems = [];
-
-//     for (const item of products) {
-//       const { productId, quantity } = item;
-//       const product = await Product.findById(productId);
-//       if (!product)
-//         return res
-//           .status(404)
-//           .json({ success: false, message: `Product not found: ${productId}` });
-
-//       if (product.productType === "variable")
-//         return res
-//           .status(400)
-//           .json({ success: false, message: "Variable products not supported" });
-//       if (product.stock.quantity < quantity)
-//         return res
-//           .status(400)
-//           .json({
-//             success: false,
-//             message: `Insufficient stock for: ${product.productName}`,
-//           });
-
-//       const price = product.pricing?.sellingPrice || 0;
-//       const productDiscount = item.discount || 0; // optional per-product discount
-//       const finalPrice = price - productDiscount;
-
-//       totalAmount += price * quantity;
-
-//       orderItems.push({
-//         productId: product._id,
-//         productName: product.productName,
-//         quantity,
-//         price,
-//         discount: productDiscount,
-//         finalPrice,
-//         vendorId: product.userId,
-//       });
-
-//       // Update stock
-//       await Product.updateOne(
-//         { _id: productId },
-//         { $inc: { "stock.quantity": -quantity, totalSold: quantity } }
-//       );
-//     }
-
-//     const finalAmount = totalAmount - discountAmount;
-
-//     const newOrder = new Order({
-//       userId: req.user.id,
-//       products: orderItems,
-//       address,
-//       paymentMode,
-//       paymentStatus: paymentMode === "Cash on Delivery" ? "Pending" : "Paid",
-//       totalAmount,
-//       discountAmount,
-//       finalAmount,
-//       couponCode: couponCode || null,
-//     });
-
-//     await newOrder.save();
-
-//     res.status(201).json({
-//       success: true,
-//       message: "Order placed successfully",
-//       orderId: newOrder._id,
-//       order: newOrder,
-//     });
-//   } catch (error) {
-//     console.error("Order error:", error);
-//     res
-//       .status(500)
-//       .json({
-//         success: false,
-//         message: "Checkout failed",
-//         error: error.message,
-//       });
-//   }
-// };
 
 
 export const cancelOrder = async (req, res) => {
@@ -3270,12 +3071,10 @@ export const cancelOrder = async (req, res) => {
   }
 };
 
-// Return Order API
 export const requestReturn = async (req, res) => {
   try {
     const { orderId, reason } = req.body;
 
-    // 1. Find order
     const order = await Order.findById(orderId);
     if (!order) {
       return res
@@ -3283,7 +3082,6 @@ export const requestReturn = async (req, res) => {
         .json({ success: false, message: "Order not found" });
     }
 
-    // 2. Already cancelled?
     if (order.orderStatus === "Cancelled") {
       return res
         .status(400)
@@ -3293,14 +3091,12 @@ export const requestReturn = async (req, res) => {
         });
     }
 
-    // 3. Already returned?
     if (order.orderStatus === "Returned") {
       return res
         .status(400)
         .json({ success: false, message: "Order already returned" });
     }
 
-    // ✅ 4. Allow only Delivered or Completed
     if (
       order.orderStatus !== "Delivered" &&
       order.orderStatus !== "Completed"
@@ -3384,9 +3180,9 @@ export const getOrderList = async (req, res) => {
   try {
     const { page = 1, limit = 10, status } = req.query;
 
-    const filter = { userId: req.user.id }; // ✅ सिर्फ उस user के orders
+    const filter = { userId: req.user.id }; 
     if (status) {
-      filter.orderStatus = status; // e.g., ?status=Delivered
+      filter.orderStatus = status; 
     }
 
     const skip = (page - 1) * limit;
@@ -3423,17 +3219,15 @@ export const getOrderList = async (req, res) => {
 export const getUserReturnOrders = async (req, res) => {
   try {
     const { userId } = req.params;
-
-    // Find all returned orders for this user
     const returnOrders = await Order.find({
       userId,
-      orderStatus: "Returned", // sirf returned wale orders
+      orderStatus: "Returned", 
     })
       .populate(
         "products.productId",
         "productName productImages pricing.sellingPrice brand.name"
       )
-      .sort({ createdAt: -1 }); // latest first
+      .sort({ createdAt: -1 }); 
 
     if (!returnOrders.length) {
       return res.status(404).json({
@@ -3457,14 +3251,12 @@ export const getUserReturnOrders = async (req, res) => {
 };
 
 // Rating
-
 export const addRating = async (req, res) => {
   try {
     const { productId } = req.params;
     const { rating, comment } = req.body;
     const userId = req.user?.id;
 
-    // ✅ Validation
     if (!rating) {
       return res.status(400).json({
         success: false,
@@ -3486,7 +3278,6 @@ export const addRating = async (req, res) => {
       });
     }
 
-    // ✅ Check if product exists
     const product = await Product.findById(productId);
     if (!product) {
       return res.status(404).json({

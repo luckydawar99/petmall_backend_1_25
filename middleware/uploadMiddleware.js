@@ -10,7 +10,6 @@ const fileFilter = (req, file, cb) => {
   const allowedTypes = /jpeg|jpg|png|webp|pdf|doc|docx/;
   const isValidExt = allowedTypes.test(path.extname(file.originalname).toLowerCase());
   const isValidMime = allowedTypes.test(file.mimetype);
-
   if (isValidExt && isValidMime) cb(null, true);
   else cb(new Error("Invalid file type"), false);
 };
@@ -18,7 +17,7 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 20 * 1024 * 1024 }, // max in-memory buffer size
+  limits: { fileSize: 20 * 1024 * 1024 }, 
 }).fields([
   { name: "mainCategoryImage", maxCount: 1 },
   { name: "CategoryImage", maxCount: 1 },

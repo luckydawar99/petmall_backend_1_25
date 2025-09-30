@@ -2,8 +2,8 @@
 
 # dependencies
 node_modules/
-.env
-uploads/
+# .env
+# uploads/
 /.pnp
 .pnp.js
 
