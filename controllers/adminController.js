@@ -1336,8 +1336,11 @@ export const updateBanner = async (req, res) => {
       isActive,
     };
 
+    // ✅ सही जगह से file लो (क्योंकि .fields use कर रहे हो)
     const bannerImage = req.files?.bannerImage?.[0]?.path;
-    if (bannerImage) updateData.bannerImage = bannerImage;
+    if (bannerImage) {
+      updateData.bannerImage = bannerImage;
+    }
 
     const banner = await Banner.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
@@ -1350,6 +1353,7 @@ export const updateBanner = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
 
 export const deleteBanner = async (req, res) => {
   try {

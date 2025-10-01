@@ -1,3 +1,4 @@
+
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
 import Category from "../models/Category.js";
@@ -25,6 +26,7 @@ import Rating from "../models/Rating.js";
 import { RedeemCode } from "../models/RedeemCode.js";
 import { Coupon } from "../models/Coupon.js";
 import GiftCard from "../models/GiftCard.js";
+
 // === SAFE JSON PARSER ===
 
 function safeParse(value, fallback) {
@@ -212,6 +214,7 @@ export const registerPartner = async (req, res) => {
 };
 
 // ----------------- LOGIN (OTP Generate) -----------------
+
 export const partnerLogin = async (req, res) => {
   try {
     const { phone } = req.body;
@@ -307,7 +310,6 @@ export const verifyPartnerOtp = async (req, res) => {
   }
 };
 
-
 export const resendPartnerotp = async (req, res) => {
   const { phone } = req.body;
   try {
@@ -333,66 +335,100 @@ export const resendPartnerotp = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
+
 // userLogin.js
 
 export const userLogin = async (req, res) => {
+
   const { phone, latitude, longitude } = req.body;
+
   if (!phone) {
+
     return res.status(400).json({ message: "Phone number is required" });
+
   }
 
   try {
     const otp = Math.floor(1000 + Math.random() * 9000).toString();
+
     let user = await UserLogin.findOne({ phone });
 
     if (!user) {
+
       user = new UserLogin({
+
         phone,
+
         otp,
+
         location:
+
           latitude && longitude
+
             ? { type: "Point", coordinates: [longitude, latitude] }
+
             : undefined,
       });
+
     } else {
+
       user.otp = otp;
+
       if (latitude && longitude) {
+
         user.location = {
+
           type: "Point",
+
           coordinates: [longitude, latitude], // ✅ fixed
+
         };
       }
     }
 
     await user.save();
+
     res.json({ message: "OTP sent successfully", otp });
+
   } catch (error) {
+
     console.error("Login error:", error.message);
+
     res.status(500).json({ message: "Server error" });
+
   }
 };
 
 export const verifyOtp = async (req, res) => {
+
   const { phone, otp, latitude, longitude } = req.body;
 
   if (!latitude || !longitude) {
+
     return res
+
       .status(400)
+
       .json({ message: "latitude and longitude are required" });
+
   }
 
   try {
-    const userLogin = await UserLogin.findOne({ phone });
 
+    const userLogin = await UserLogin.findOne({ phone });
+    
     if (!userLogin) {
+
       return res.status(404).json({ message: "User not found" });
+
     }
 
     if (!userLogin.otp || userLogin.otp !== otp) {
+
       return res.status(401).json({ message: "Invalid OTP" });
+
     }
 
-    // ✅ update UserLogin
     userLogin.otp = null;
     userLogin.isVerified = true;
     userLogin.location = {
@@ -433,16 +469,23 @@ export const verifyOtp = async (req, res) => {
 };
 
 export const resendOtp = async (req, res) => {
+
   try {
+
     const { phone } = req.body;
 
     if (!phone) {
+
       return res.status(400).json({ message: "Phone number is required" });
+
     }
 
     const user = await UserLogin.findOne({ phone });
+
     if (!user) {
+
       return res.status(404).json({ message: "User not found" });
+
     }
 
     // Generate a 4-digit OTP
@@ -450,16 +493,22 @@ export const resendOtp = async (req, res) => {
 
     // Update OTP and verification status
     user.otp = newOtp;
+
     user.isVerified = false;
+
     await user.save();
 
     // TODO: Send OTP via SMS gateway or email service
     // console.log("Generated OTP:", newOtp); // For development only
 
     res.json({ message: "OTP resent successfully", newOtp });
+
   } catch (error) {
+
     console.error("Resend OTP error:", error.message);
+
     res.status(500).json({ error: "Server error" });
+
   }
 };
 
@@ -481,7 +530,6 @@ export const registerUser = async (req, res) => {
     consultationFee,
   } = req.body;
 
-  // ✅ Step 1: Validate required fields
   const requiredFields = {
     name,
     userEmail,
@@ -503,7 +551,6 @@ export const registerUser = async (req, res) => {
     });
   }
 
-  // ✅ Step 2: Validate doctor fields if role === 'doctor'
   if (role === "doctor") {
     const doctorRequiredFields = {
       education,
@@ -532,7 +579,6 @@ export const registerUser = async (req, res) => {
   }
 
   try {
-    // ✅ Step 3: Check for existing verified user
     const existingUser = await User.findOne({ phone });
 
     if (existingUser && existingUser.isVerified) {
@@ -542,11 +588,9 @@ export const registerUser = async (req, res) => {
       });
     }
 
-    // ✅ Step 4: File uploads (profile and documents)
     const profilePicture = req.files?.profilePicture
       ? req.files.profilePicture[0].path.replace(/\\/g, "/")
       : "";
-
     const documents =
       req.files?.documents?.map((file) => file.path.replace(/\\/g, "/")) || [];
 
@@ -1037,6 +1081,7 @@ export const createAppointment = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
+
 export const updateAppointmentStatus = async (req, res) => {
   try {
     const { appointmentId, status } = req.body;
@@ -1643,6 +1688,7 @@ export const getUserCart = async (req, res) => {
 };
 
 // Remove item from cart
+
 export const removeFromCart = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -1675,8 +1721,6 @@ export const removeFromCart = async (req, res) => {
     return res.status(500).json({ error: "Internal server error" });
   }
 };
-
-
 
 export const getCategories = async (req, res) => {
   try {
@@ -1936,6 +1980,7 @@ export const getUserOrderDetails = async (req, res) => {
 // store
 
 // ✅ Create Store
+
 export const getProductsByStore = async (req, res) => {
   try {
     const { storeId } = req.params;
@@ -2278,6 +2323,7 @@ export const getProductsByStoreId = async (req, res) => {
 };
 
 // wishlist
+
 export const getWishlist = async (req, res) => {
   try {
     const wishlist = await Wishlist.findOne({ userId: req.user.id }).populate(
@@ -2574,6 +2620,7 @@ export const getAllBanners = async (req, res) => {
 };
 
 //blog
+
 export const getBlogByID = async (req, res) => {
   try {
     const blog = await Blog.findById(req.params.id)
@@ -2697,34 +2744,28 @@ export const likeOnBlog = async (req, res) => {
 
 export const commentOnBlog = async (req, res) => {
   const { email, comment } = req.body;
-
   if (!email || !comment) {
     return res
       .status(400)
       .json({ success: false, message: "email and comment are required" });
   }
-
   try {
     const blog = await Blog.findById(req.params.id);
     if (!blog)
       return res
         .status(404)
         .json({ success: false, message: "Blog not found" });
-
     const user = await User.findOne({ userEmail: email });
     if (!user)
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
-
     blog.comments.push({
       user: user._id,
       name: user.name,
       comment,
     });
-
     await blog.save();
-
     res
       .status(200)
       .json({ success: true, message: "Comment added successfully", blog });
@@ -2818,6 +2859,7 @@ export const addAddress = async (req, res) => {
 };
 
 // Get all addresses for user
+
 export const getUserAddresses = async (req, res) => {
   try {
     const addresses = await Address.find({ userId: req.user.id }).sort({
@@ -2910,9 +2952,6 @@ export const setDefaultAddress = async (req, res) => {
       .json({ success: false, message: "Server error", error: err.message });
   }
 };
-
-
-
 
 // Place Order API
 export const placeOrder = async (req, res) => {
@@ -3251,6 +3290,7 @@ export const getUserReturnOrders = async (req, res) => {
 };
 
 // Rating
+
 export const addRating = async (req, res) => {
   try {
     const { productId } = req.params;
